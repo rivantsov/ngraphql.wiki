@@ -1,1 +1,5 @@
-Welcome to the ngraphql wiki!
+# NGraphQL Documentation
+[Code Changes History](code-changes-history)
+
+[Building GraphQL API](building-api)
+
