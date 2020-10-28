@@ -7,10 +7,43 @@ As the starting point we assume we have a business application with its own data
 1. [Define the API module(s)](dg_modules_api), and register all types defined in previous steps, so that they are included into the final model. We will define mappings (entity <-> GraphQL type) in this step, and define and map the resolver methods. Define the top-level API class inherited from _GraphQLApi_ class representing the entire GraphQL API. 
 
 ## Running the GraphQL Server
-At this point we have the API definition ready. We can start a GraphQL server; we will provide it with the API definition to run the API. This server accepts GraphQL requests as .NET objects and returns responses as GraphQL objects as well. The response data is represented as trees of nested dictionaries. This server is not yet a Json-based Web/HTTP-enabled server; but it can be used in direct-call unit tests, to verify basic functionality. We will construct the HTTP server as a next step. 
+At this point we have the API definition ready. We can start a GraphQL server; we will provide it with the API definition to run the API. 
+
+```c#
+  // at startup
+  var app = new StarWarsApp();
+  var api = new StarWarsApi(app);
+  _server = new GraphQLServer(api); //save it in global singleton
+  _server.Initialize();
+```
+To execute a query: 
+```c#
+  var req = new GraphQLRequest() { Query = "query { starships {name}}" };
+  resp = await _server.ExecuteAsync(req);
+  var data = resp.Data; // this is a name/value dictionary
+  // don't forget to check resp.Errors
+```
+
+This server accepts GraphQL requests as .NET objects and returns responses as GraphQL objects as well. The response data is represented as trees of nested dictionaries. This server is not yet a Json-based Web/HTTP-enabled server; but it can be used in direct-call unit tests, to verify basic functionality. We will construct the HTTP server as a next step. 
 
 ## Starting the Http Server with ASP.NET-Core
-To construct the HTTP server, we will add a reference to the _NGraphQL.Http_ package, and simply create an instanse of the Http server providing it with the plain server constructed in the previous step. We will hook this server with ASP.NET-core infrastructure to start the Web service. We can hit sthe GraphQL endpoint from a remote Http client; or we can play with the API using _Graphiql_ interactive testing tool. 
+To construct the HTTP server, we will add a reference to the _NGraphQL.Http_ package, and simply create an instanse of the Http server providing it with the plain server constructed in the previous step. 
+```c#
+  // at startup
+  var app = new StarWarsApp();
+  var api = new StarWarsApi(app);
+  var server = new GraphQLServer(api); 
+  server.Initialize();
+  Program.StarWarsHttpServer = new GraphQLHttpServer(server); //global singleton
+```
+and in startup class, Configure method: 
+```c#
+  public void Configure(IApplicationBuilder app) {
+    app.UseGraphQLServer(Program.StarWarsHttpServer);
+  }
+```
+
+We will hook this server with ASP.NET-core infrastructure to start the Web service. We can hit the GraphQL endpoint from a remote Http client; or we can play with the API using _Graphiql_ interactive testing tool. 
 
 ## Using Graphiql for interactive testing 
 [Graphiql](https://www.gatsbyjs.com/docs/running-queries-with-graphiql/) is HTML/Js application that runs in browser and provides interactive UI for running GraphQL queries against the GraphQL server. What is cool is that it is just an HTML file - no any installation required. 
