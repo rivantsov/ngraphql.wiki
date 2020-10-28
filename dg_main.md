@@ -12,7 +12,7 @@ At this point we have the API definition ready. We can start a GraphQL server; w
 ## Starting the Http Server with ASP.NET-Core
 To construct the HTTP server, we will add a reference to the _NGraphQL.Http_ package, and simply create an instanse of the Http server providing it with the plain server constructed in the previous step. We will hook this server with ASP.NET-core infrastructure to start the Web service. We can hit sthe GraphQL endpoint from a remote Http client; or we can play with the API using _Graphiql_ interactive testing tool. 
 
-### Using Graphiql for interactive testing 
+## Using Graphiql for interactive testing 
 [Graphiql](https://www.gatsbyjs.com/docs/running-queries-with-graphiql/) is HTML/Js application that runs in browser and provides interactive UI for running GraphQL queries against the GraphQL server. What is cool is that it is just an HTML file - no any installation required. 
 
 For testing your API you can grab the [grapiql.html from here](https://github.com/rivantsov/starwars/tree/master/Graphiql). Make sure you set the target GraphQL server URL in page source. 
@@ -25,7 +25,7 @@ query {
 }
 ```
 
-### Introspection
+## Introspection
 _NGraphQL_ engine fully supports [Introspection facility]() described by the specification. Try the query like this, just replace the type name with one of existing types: 
 
 ```graphql
@@ -40,5 +40,6 @@ query  {
 ```
 You will see the list of fields of the _Droid_ type. Notice the _displayName_ in the output - this is an extension of the standard in _NGraphQL_. The official implementation makes it quite tricky to fully unfold the type definition - the type is in fact a nested list. The _displayName_ field provides a standard type specification printout, like *\[int!\]!*, without need to unfold the entire tree (but you still can do if you want).
 
-
+## See also
+[Batching (Data Loader)](dg_batching)
 
