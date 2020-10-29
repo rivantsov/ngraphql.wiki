@@ -73,6 +73,9 @@ query  {
 ```
 You will see the list of fields of the _Droid_ type. Notice the _displayName_ in the output - this is an extension of the standard in _NGraphQL_. The official implementation makes it quite tricky to fully unfold the type definition - the type is in fact a nested list. The _displayName_ field provides a standard type specification printout, like *\[int!\]!*, without need to unfold the entire tree (but you still can do if you want).
 
+## Schema-first vs Code-first
+Other GraphQL implementations provide so-called schema-first scenario - when you generate (almost) entire API code from the schema document. _NGraphQL_ does not support this - and this is by design. It turns out to construct a GraphQL API on top of the existing application you have to define many c# aspects (types, mappings, settings) that simply cannot be derived from a GraphQL schema. Rather, it is these c# assets that completely define the API schema (and its document). It is more straightforward process to start building these assets and then get the final schema document from the implementation.
+
 ## See also
 [Batching (Data Loader)](dg_batching)
 
