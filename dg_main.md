@@ -29,12 +29,10 @@ This server accepts GraphQL requests as .NET objects and returns responses as Gr
 ## Starting the Http Server with ASP.NET-Core
 To construct the HTTP server, we will add a reference to the _NGraphQL.Http_ package, and simply create an instanse of the Http server providing it with the plain server constructed in the previous step. 
 ```c#
-  // at startup
   var app = new StarWarsApp();
   var api = new StarWarsApi(app);
   var server = new GraphQLServer(api); 
   server.Initialize();
-  Program.StarWarsHttpServer = new GraphQLHttpServer(server); //global singleton
 ```
 and in startup class, Configure method: 
 ```c#
@@ -43,7 +41,23 @@ and in startup class, Configure method:
   }
 ```
 
-We will hook this server with ASP.NET-core infrastructure to start the Web service. We can hit the GraphQL endpoint from a remote Http client; or we can play with the API using _Graphiql_ interactive testing tool. 
+We will hook this server with ASP.NET-core infrastructure to start the Web service. We can start a self-hosted web service inside a console or test application like this: 
+
+```c#
+    public static string ServiceUrl = "http://127.0.0.1:60000";
+
+    private static void StartWebHost() {
+      var hostBuilder = WebHost.CreateDefaultBuilder()
+          .ConfigureAppConfiguration((context, config) => { })
+          .UseStartup<Startup>()
+          .UseUrls(ServiceUrl)
+          ;
+      _webHost = hostBuilder.Build();
+      Task.Run(() => _webHost.Run());
+      Debug.WriteLine("The service is running on URL: " + ServiceUrl);
+    }
+```
+Our service creates 2 endpoints at the local host address: POST and GET, according to [recommendations here](https://graphql.org/learn/serving-over-http/). We can hit the GraphQL endpoint from a remote Http client; or we can play with the API using _Graphiql_ interactive testing tool. 
 
 ## Using Graphiql for interactive testing 
 [Graphiql](https://www.gatsbyjs.com/docs/running-queries-with-graphiql/) is HTML/Js application that runs in browser and provides interactive UI for running GraphQL queries against the GraphQL server. What is cool is that it is just an HTML file - no any installation required. 
