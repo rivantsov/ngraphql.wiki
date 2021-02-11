@@ -28,7 +28,7 @@ Create a .NET Standard class library project and add references to *NGraphQL*. S
   }
 ``` 
 
-About the ending \_ (underscore) symbol in class name. The StarWars example defines a pretend business app with 'real' entity classes like *Hero*, *Human*, *Starship* etc. The GraphQL API project defines matching classes that define the GraphQL types. To avoid the name collision, all GraphQL types are suffixed with the underscore symbol. This   
+About the ending \_ (underscore) symbol in class name. The StarWars example defines a pretend business app with 'real' entity classes like *Hero*, *Human*, *Starship* etc. The GraphQL API project defines matching classes that define the GraphQL types. To avoid the name collision, all GraphQL types are suffixed with the underscore symbol. This symbol is automatically stripped off by the engine and the name in the schema would be *Starship*.  
 
 The code above defines an Object-Type GraphQL type. The XML comments will appear in the Schema document as GraphQL descriptions. You can use attributes defined by *NGraphQL* to specify extra type details. GraphQL fields with arguments are defined as empty methods returning default values. Use \[GraphQLName\] attribute to set explicit name for a field - useful for fields with args like *length/GetLength* pair. 
 
@@ -134,7 +134,7 @@ A few requirements for resolvers:
 * If the resolver handles the field in the GraphQL Object type (not top Query or mutation), then the second parameter is the instance of the business entity representing this type. This is the case in the code above.
 * The rest of the parameters must match the arguments of the field in GraphQL type.  
 
-Note that the resolvers for object-type fields always return business entities, not GraphQL types of the field. The engine will convert the output entity instance to a subset of field values that is requested in the selection list in the GraphQL query. The GraphQL type is actually NEVER instantiated - the engine cherry-picks the values from the entity object and put it into the output name-value dictionary. 
+Note that the resolvers for object-type fields always return business entities, not GraphQL types of the field. The engine will convert the output entity instance to a subset of field values that is requested in the selection list in the GraphQL query. The GraphQL type is actually NEVER instantiated - the engine cherry-picks the values from the entity object and puts it into the output name-value dictionary. 
 
 You define all resolver methods in one or more resolver classes, and register the class(es) with GraphQL module. There is an extra interface *IResolverClass* that the class can implement to handle start/end request events.
 The resolver instances are created per-request. There might be multiple instances of the same resolver created for a request, to handle parallel request execution. The following are basic rules for resolver instances: 
