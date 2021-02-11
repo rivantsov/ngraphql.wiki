@@ -1,0 +1,229 @@
+## NGraphQL Quick Start Guide
+This document is a quick walk-thru guide for implementing a simple GraphQL server with NGrqphQL. We will be using a [StarWars sample app](https://github.com/rivantsov/starwars) as a source of code samples. 
+
+### Defining GraphQL Schema
+You define GraphQL schema objects using POCO (plain old c# objects) classes, decorated with a few attributes. These classes can be used both on server side to define the schema, and with the Client to retrieve data as strongly-typed objects. If you plan to use strongly-typed client-side objects (ex: Blazor), we recommend to define GraphQL types in a .NET Standard library referencing only *NGraphQL* package and no other dependencies. 
+
+Create a .NET Standard class library project and add references to *NGraphQL*. Start defining your GraphQL API model - classes, fields/methods etc. GraphQL types are defined as POCO classes/interfaces decorated with attributes: 
+
+```csharp
+  using NGraphQL.CodeFirst; 
+  
+  /// <summary>A starship. </summary>
+  public class Starship_ {
+  
+    /// <summary>The ID of the starship </summary>
+    [Scalar("ID")]
+    public string Id { get; set; }
+    
+    /// <summary>The name of the starship </summary>
+    public string Name { get; set; }
+  
+    /// <summary>Category, optional </summary>
+    [Null] public string Category { get; set; }
+    
+    /// <summary>Length of the starship, along the longest axis </summary>
+    [GraphQLName("length")]
+    public float? GetLength(LengthUnit unit = LengthUnit.Meter) { return default; }
+  }
+``` 
+
+About the ending \_ (underscore) symbol in class name. The StarWars example defines a pretend business app with 'real' entity classes like *Hero*, *Human*, *Starship* etc. The GraphQL API project defines matching classes that define the GraphQL types. To avoid the name collision, all GraphQL types are suffixed with the underscore symbol. This   
+
+The code above defines an Object-Type GraphQL type. The XML comments will appear in the Schema document as GraphQL descriptions. You can use attributes defined by *NGraphQL* to specify extra type details. GraphQL fields with arguments are defined as empty methods returning default values. Use \[GraphQLName\] attribute to set explicit name for a field - useful for fields with args like *length/GetLength* pair. 
+
+Field names will be automatically converted to camelCase GraphQL style from .NET PascalCase. Field and argument types in GraphQL schema are derived from the .NET types. You can specify an explicit Scalar type for a field using the \[Scalar\] attribute. 
+   
+Nullability is inferred - everything is non-nullable by default, but *Nullable\<T\>* types like *int?* are mapped to nullable GraphQL types. Use the \[Null\] attribute to mark string or object type field as nullable.  
+
+GraphQL Input types are also defined as classes; the distinction comes later with the registration in the model - they are registered in different collections. Interface types are just .NET interfaces, with Object-type classes implementing them. 
+
+You can use .NET Enum types as-is, NGraphQL converts value names into appropriate strings automatically. A pascal-cased value *ValueOne* in c# translates into a GraphQL-style string *VALUE_ONE*, and all conversions at runtime are handled automatically. Additionally, the engine translates the *\[Flags\]* enums into GraphQL List-of-Enum types.
+
+You can use business model entity classes directly as GraphQL types when you see fit. Most common cases are enums and Input types. 
+
+The GraphQL Union types are defined using the special predifined set of *Union<,,..>* generic types, with variable number of type arguments: 
+
+```csharp
+public class SearchResult_ : Union<Human_, Droid_, Starship_> { }
+``` 
+
+This code defines a *SearchResult* GraphQL type of Kind Union, combining three other GraphQL types.   
+
+The top-level Query, Mutation types are defined as interfaces:      
+```csharp
+  interface IStarWarsQuery {
+    [Resolver("GetStarships")]
+    IList<Starship_> Starships { get; }
+    [GraphQLName("starship"), Resolver("GetStarshipAsync")]
+    Starship_ GetStarship([Scalar("ID")] string id);
+  }
+``` 
+
+### Registering all types in a Module
+
+Once you defined all types, interfaces,  unions etc, you combine them in a GraphQL module: 
+
+```csharp
+  public class StarWarsApiModule: GraphQLModule {
+    public StarWarsApiModule() {
+      // Register types
+      this.EnumTypes.Add(typeof(Episode), typeof(LengthUnit), typeof(Emojis));
+      this.ObjectTypes.Add(typeof(Human_), typeof(Droid_), typeof(Starship_), typeof(Review_));
+      this.InterfaceTypes.Add(typeof(ICharacter_));
+      this.UnionTypes.Add(typeof(SearchResult_));
+      this.InputTypes.Add(typeof(ReviewInput_));
+      this.QueryType = typeof(IStarWarsQuery);
+      this.MutationType = typeof(IStarWarsMutation);
+
+      // Register resolver class
+      this.ResolverTypes.Add(typeof(StarWarsResolvers));
+
+      // more stuff here - entities-to-GraphQL mappings
+    } 
+  }
+``` 
+
+We simply add our GraphQL classes to the appropriate collections. The QueryType and MutationType are special - they will not be presented directly in the schema. The final GraphQL API may combine several modules, so the Query type for the API will included ALL fields from the QueryType of each module; the same for Mutations. These 2 types are containers for fields that will all be combined in the final Query and Mutation types for the entire GraphQL API. 
+ 
+Notice the resolver type registered at the end. We will discuss the resolver classes later. Now we turn to type mappings. 
+
+### Mapping business entities to GraphQL types
+Once we defined and registered all classes for GraphQL schema in a module constructor, we have a fully defined GraphQL schema that server can publish, and it can be used for parsing incoming queries. However, we are missing one important element - where the actual data declared in schema types is coming from? We need to hook the schema and its types to the underlying 'business' application. 
+
+There are two ways to connect GraphQL types to the underlying application data: 
+* Map business entities to the corresponding GraphQL types
+* Provide resolver methods for GraphQL fields. 
+
+Note that fields/methods in top Query and Mutation types cannot be mapped, they all must have resolvers. Also, only GraphQL fields without arguments (c# true fields or properties) can be mapped; methods with arguments need resolvers.   
+
+In this section we describe the mappings, resolvers will be explained next. The following is an example of mapping code: 
+
+```csharp
+      // in module constructor
+      MapEntity<Starship>().To<Starship_>();
+      MapEntity<Human>().To<Human_>(h => new Human_() { Mass = h.MassKg });
+``` 
+
+Most of the fields are matched by name. For mismatch cases, or when you need to call a function or do a conversion, you can provide an explicit expression as shown in the code above for the Mass-MassKg pair. More complex mappings should be handled by resolvers. 
+
+### Resolvers
+Resolvers are methods that 'handle' the GraphQL field. A resolver is just an instance method in a dedicated resolver class; the class is registered with GraphQL module (see above). You can associate a field with resolver using one of the following methods: 
+* Default matching by name - if the method declaring the field (not necessarily the field name in GraphQLName attribute) - if there is a method in one of the resolver classes with the exact same name, the two are matched
+* On the GraphQL field/method using the \[Resolver\] attribute - it specifies the name of the method explicitly, and optionally the resolver class type
+* On the resolver method itself using the \[ResolvesField\] attribute. 
+  
+The advantage of using the third method, with attribute on resolver method itself, is that it allows to keep the GraphQL type definition free of any 'references' to resolver classes, that in turn are heavily dependent on your business application. This is an advantage if you want to place all GraphQL types in a light assembly that can be reused on the client (think Blazor) for strongly typed data retrieval through GraphQL client (implemented by *NGraphQL* as well).
+Here is a resolver method for the *length* field of the *Starship* type:
+ 
+```csharp
+    public float? GetLength(IFieldContext fieldContext, Starship starship, LengthUnit unit) {
+      if (starship.Length == null)
+        return null;
+      else if (unit == LengthUnit.Meter)
+        return starship.Length;
+      else 
+        return starship.Length * 3.28f; // feet
+    }
+``` 
+A few requirements for resolvers: 
+* It can be a sync or async method returning Task.
+* Resolver returns either primitive .NET value like the resolver above, or (for object types) - an entity type (from business app) or list of entities that are mapped to the output GraphQL type of the field.
+* The first parameter of the resolver method is always *IFieldContext*. 
+* If the resolver handles the field in the GraphQL Object type (not top Query or mutation), then the second parameter is the instance of the business entity representing this type. This is the case in the code above.
+* The rest of the parameters must match the arguments of the field in GraphQL type.  
+
+Note that the resolvers for object-type fields always return business entities, not GraphQL types of the field. The engine will convert the output entity instance to a subset of field values that is requested in the selection list in the GraphQL query. The GraphQL type is actually NEVER instantiated - the engine cherry-picks the values from the entity object and put it into the output name-value dictionary. 
+
+You define all resolver methods in one or more resolver classes, and register the class(es) with GraphQL module. There is an extra interface *IResolverClass* that the class can implement to handle start/end request events.
+The resolver instances are created per-request. There might be multiple instances of the same resolver created for a request, to handle parallel request execution. The following are basic rules for resolver instances: 
+
+* The mutation requests are always executed sequentially, so only a single resolver of certain type is created for the entire request, and it is reused for all calls to resolver methods in the class during the request lifetime. The request might touch fields with resolvers in different classes - in this case instance of each class will be created when needed. 
+* The query requests are executed in parallel. For every top query field a separate thread is assigned, and execution proceeds for each field on its own thread. Within the top-field thread the execution is sequential - all nested fields and selection subsets are executed sequentially. The resolver instance is created when needed for each thread, without sharing between threads. 
+
+One important case is execution of mutation request with multiple mutating methods. If your data store is a relational database, you need to start/commit the transaction. You can simply start a transaction in the *IResolverClass.BeginRequest*  and commit it in the *IResolverClass.EndRequest* implementation method of the resolver class. See the GraphQL server in the [VITA repo](https://github.com/rivantsov/vita) for an example of transaction control.
+
+This completes a brief introduction to mappings and resolvers. Having defined all these elements, we can now create the Server instance.
+
+### GraphQL Server types
+*NGraphQL* defines two GraphQL server components:
+* *GraphQLServer* class - a full implementation of GraphQL server but without Http transport and associated JSon serialization/deserialization. It accepts a request as a strongly-typed .NET object, and returns the response data as a tree of nested dictionaries. This component implements the majority of GraphQL handling - parsing, mapping, execution of resolvers and forming the response. It assembles the GraphQL model from multiple modules.  
+* *GraphQLHttpServer* - a GraphQL server with HTTP transport and Json encoding of inputs/outputs. This component is a wrapper around *GraphQLServer* instance, translating its input and output streams; it also provides integration with ASP.NET Core services.    
+
+The basic *GraphQLServer* is a convenient to use for testing your API components, it does not carry overhead of Web/Json extras. You can also use it for creating a server with external protocol other than HTTP. The following section shows how to setup the HTTP server and start it in ASP.NET Core Application.
+
+
+### Setting up ASP.NET Core GraphQL HTTP Server
+Create a new ASP.NET Core API project, add references to _NGraphQL_, NGraphQL.Server_, _NGraphQL.Server.AspNetCore_ packages. Addd reference to the project containing the GraphQL classes we just defined. Add the following code to the _Startup_ class: 
+  
+```csharp
+private GraphQLHttpServer CreateGraphQLHttpServer() {
+  var app = new StarWarsApp(); // or ref to your biz app
+  var server = new GraphQLServer(app); 
+  server.RegisterModules(new StarWarsApiModule()); //this is the module we defined
+  return new GraphQLHttpServer(server);
+}
+
+public void Configure(IApplicationBuilder app, IWebHostEnvironment env)
+{
+  // ... skipped
+
+  app.UseRouting();
+  _graphQLHttpServer = CreateGraphQLHttpServer(); 
+  app.UseEndpoints(endpoints => {
+    endpoints.MapPost("graphql", HandleRequest);
+    endpoints.MapGet("graphql", HandleRequest);
+    endpoints.MapGet("graphql/schema", HandleRequest);
+  });
+  // Use GraphiQL UI
+  app.UseGraphiQLServer();
+}
+
+GraphQLHttpServer _graphQLHttpServer;
+
+private Task HandleRequest(HttpContext context) {
+  return _graphQLHttpServer.HandleGraphQLHttpRequestAsync(context);
+}
+``` 
+
+We create HTTP server instance and setup the standard GraphQL HTTP endpoints. Launch the project - the GraphQL server will start and will respond on the configured endpoint. You can send requests to it using *NGraphQL* client (next section), or explore it using GraphQL tools like Graphiql. 
+
+### Client
+The *NGraphQL.Client* package provides a GraphQL HTTP client implementation. Install the package into your client-side project. 
+
+Next, create the client: 
+
+```csharp
+  var client = new GraphQLClient("http://127.0.0.1:5500/graphql");
+``` 
+
+Now you can send GraphQL queries and receive the data: 
+
+```csharp
+  query = " query { starships { id, name, length } } ";
+  var response = await client.PostAsync(query);
+  var ships = response.data.starships;
+  foreach(var sh in ships)
+    Console.WriteLine($"Starship {sh.name}, length: {sh.length}");
+``` 
+
+The *response.data* field is of *dynamic* data type, so we can browse the returned object as a tree. This is convenient as we do not need strong types for the data returned by the server, and use a convenient syntax supported by c#. 
+
+However, you can share the type definitions from your model with the client, and then retrieve the returned object(s) as a type: 
+
+```csharp
+  var ships = response.GetTopField<Starship_[]>("starships");
+  Starship_ sh = ships[0];
+``` 
+The returned strongly-typed objects will be partially populated, based on selection sets in your query. 
+
+You can use queries with variables: 
+
+```csharp
+      query = @" query ($id: ID) { 
+        starship(id: $id) {id, name, length} 
+       } ";
+      var vars = new Dictionary<string, object>() { { "id", "3001" } };
+      var response = await client.PostAsync(query, vars);
+      var shipName = response.data.starship.name; //should be X-Wing
+``` 
