@@ -109,7 +109,7 @@ Most of the fields are matched by name. For mismatch cases, or when you need to 
 
 ### Resolvers
 Resolvers are methods that 'handle' the GraphQL field. A resolver is just an instance method in a dedicated resolver class; the class is registered with GraphQL module (see above). You can associate a field with resolver using one of the following methods: 
-* Default matching by name - if the method declaring the field (not necessarily the field name in GraphQLName attribute) - if there is a method in one of the resolver classes with the exact same name, the two are matched
+* Default matching by name - if the method declaring the field (not necessarily the field name in GraphQLName attribute) - if it matches a method in one of the resolver classes with the exact same name, the resolver method is linked to the field.
 * On the GraphQL field/method using the \[Resolver\] attribute - it specifies the name of the method explicitly, and optionally the resolver class type
 * On the resolver method itself using the \[ResolvesField\] attribute. 
   
