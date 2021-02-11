@@ -114,7 +114,8 @@ Resolvers are methods that 'handle' the GraphQL field. A resolver is just an ins
 * On the resolver method itself using the \[ResolvesField\] attribute. 
   
 The advantage of using the third method, with attribute on resolver method itself, is that it allows to keep the GraphQL type definition free of any 'references' to resolver classes, that in turn are heavily dependent on your business application. This is an advantage if you want to place all GraphQL types in a light assembly that can be reused on the client (think Blazor) for strongly typed data retrieval through GraphQL client (implemented by *NGraphQL* as well).
-Here is a resolver method for the *length* field of the *Starship* type:
+
+Let's turn to resolver methods, what they look like. Here is a resolver method for the *length* field of the *Starship* type:
  
 ```csharp
     public float? GetLength(IFieldContext fieldContext, Starship starship, LengthUnit unit) {
