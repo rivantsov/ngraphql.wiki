@@ -29,7 +29,7 @@ Create a .NET Standard class library project and add references to *NGraphQL*. S
   }
 ``` 
 
-The StarWars example defines a pretend business app with 'real' entity classes like *Human*, *Starship* etc. The GraphQL API project defines matching classes that define the GraphQL types: *HeroType*, *StarshipType*. The *Type* suffix is just a convention we follow to avoid name collision. But in GraphQL schema the type name will be just *Starship* - we use *GraphQLName* attribute to set the name we want. This attribute is optional, use it only if the GraphQL type name does not match the class name.    
+The StarWars example defines a pretend business app with 'real' entity classes like *Human*, *Starship* etc. The GraphQL API project defines matching classes that define the GraphQL types: *HumanType*, *StarshipType*. The *Type* suffix is just a convention we follow to avoid name collision. But in GraphQL schema the type name will be just *Starship* - we use *GraphQLName* attribute to set the name we want. This attribute is optional, use it only if the GraphQL type name does not match the class name.    
 
 The code above defines an Object-Type GraphQL type. The XML comments will appear in the Schema document as GraphQL descriptions. You can use attributes defined by *NGraphQL* to specify extra type details. GraphQL fields with arguments are defined as empty methods returning default values. Use \[GraphQLName\] attribute to set explicit name for a field - useful for fields with args like *length/GetLength* pair. 
 
