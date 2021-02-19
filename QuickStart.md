@@ -10,7 +10,8 @@ Create a .NET Standard class library project and add references to *NGraphQL*. S
   using NGraphQL.CodeFirst; 
   
   /// <summary>A starship. </summary>
-  public class Starship_ {
+  [GraphQLName("Starship")]
+  public class StarshipType {
   
     /// <summary>The ID of the starship </summary>
     [Scalar("ID")]
@@ -28,7 +29,7 @@ Create a .NET Standard class library project and add references to *NGraphQL*. S
   }
 ``` 
 
-About the ending \_ (underscore) symbol in class name. The StarWars example defines a pretend business app with 'real' entity classes like *Hero*, *Human*, *Starship* etc. The GraphQL API project defines matching classes that define the GraphQL types. To avoid the name collision, all GraphQL types are suffixed with the underscore symbol. This symbol is automatically stripped off by the engine and the name in the schema would be *Starship*.  
+The StarWars example defines a pretend business app with 'real' entity classes like *Human*, *Starship* etc. The GraphQL API project defines matching classes that define the GraphQL types: *HeroType*, *StarshipType*. The *Type* suffix is just a convention we follow to avoid name collision. But in GraphQL schema the type name will be just *Starship* - we use *GraphQLName* attribute to set the name we want. This attribute is optional, use it only if the GraphQL type name does not match the class name.    
 
 The code above defines an Object-Type GraphQL type. The XML comments will appear in the Schema document as GraphQL descriptions. You can use attributes defined by *NGraphQL* to specify extra type details. GraphQL fields with arguments are defined as empty methods returning default values. Use \[GraphQLName\] attribute to set explicit name for a field - useful for fields with args like *length/GetLength* pair. 
 
@@ -45,7 +46,7 @@ You can use business model entity classes directly as GraphQL types when you see
 The GraphQL Union types are defined using the special predifined set of *Union<,,..>* generic types, with variable number of type arguments: 
 
 ```csharp
-public class SearchResult_ : Union<Human_, Droid_, Starship_> { }
+public class SearchResult : Union<HumanType, DroidType, StarshipType> { }
 ``` 
 
 This code defines a *SearchResult* GraphQL type of Kind Union, combining three other GraphQL types.   
@@ -54,9 +55,9 @@ The top-level Query, Mutation types are defined as interfaces:
 ```csharp
   interface IStarWarsQuery {
     [Resolver("GetStarships")]
-    IList<Starship_> Starships { get; }
+    IList<StarshipType> Starships { get; }
     [GraphQLName("starship"), Resolver("GetStarshipAsync")]
-    Starship_ GetStarship([Scalar("ID")] string id);
+    StarshipType GetStarship([Scalar("ID")] string id);
   }
 ``` 
 
@@ -69,10 +70,11 @@ Once you defined all types, interfaces,  unions etc, you combine them in a Graph
     public StarWarsApiModule() {
       // Register types
       this.EnumTypes.Add(typeof(Episode), typeof(LengthUnit), typeof(Emojis));
-      this.ObjectTypes.Add(typeof(Human_), typeof(Droid_), typeof(Starship_), typeof(Review_));
-      this.InterfaceTypes.Add(typeof(ICharacter_));
-      this.UnionTypes.Add(typeof(SearchResult_));
-      this.InputTypes.Add(typeof(ReviewInput_));
+      this.ObjectTypes.Add(typeof(HumanType), typeof(DroidType), 
+                           typeof(StarshipType), typeof(ReviewType));
+      this.InterfaceTypes.Add(typeof(ICharacter));
+      this.UnionTypes.Add(typeof(SearchResult));
+      this.InputTypes.Add(typeof(ReviewInput));
       this.QueryType = typeof(IStarWarsQuery);
       this.MutationType = typeof(IStarWarsMutation);
 
@@ -101,8 +103,8 @@ In this section we describe the mappings, resolvers will be explained next. The 
 
 ```csharp
       // in module constructor
-      MapEntity<Starship>().To<Starship_>();
-      MapEntity<Human>().To<Human_>(h => new Human_() { Mass = h.MassKg });
+      MapEntity<Starship>().To<StarshipType>();
+      MapEntity<Human>().To<HumanType>(h => new HumanType() { Mass = h.MassKg });
 ``` 
 
 Most of the fields are matched by name. For mismatch cases, or when you need to call a function or do a conversion, you can provide an explicit expression as shown in the code above for the Mass-MassKg pair. More complex mappings should be handled by resolvers. 
@@ -134,7 +136,7 @@ A few requirements for resolvers:
 * If the resolver handles the field in the GraphQL Object type (not top Query or mutation), then the second parameter is the instance of the business entity representing this type. This is the case in the code above.
 * The rest of the parameters must match the arguments of the field in GraphQL type.  
 
-Note that the resolvers for object-type fields always return business entities, not GraphQL types of the field. The engine will convert the output entity instance to a subset of field values that is requested in the selection list in the GraphQL query. The GraphQL type is actually NEVER instantiated - the engine cherry-picks the values from the entity object and puts it into the output name-value dictionary. 
+Note that the resolvers for object-type fields always return business entities, not the GraphQL type of the field. The engine will convert the output entity instance to a subset of field values that is requested in the selection list in the GraphQL query. The GraphQL type is actually NEVER instantiated - the engine cherry-picks the values from the entity object and puts it into the output name-value dictionary. 
 
 You define all resolver methods in one or more resolver classes, and register the class(es) with GraphQL module. There is an extra interface *IResolverClass* that the class can implement to handle start/end request events.
 The resolver instances are created per-request. There might be multiple instances of the same resolver created for a request, to handle parallel request execution. The following are basic rules for resolver instances: 
@@ -213,8 +215,8 @@ The *response.data* field is of *dynamic* data type, so we can browse the return
 However, you can share the type definitions from your model with the client, and then retrieve the returned object(s) as a type: 
 
 ```csharp
-  var ships = response.GetTopField<Starship_[]>("starships");
-  Starship_ sh = ships[0];
+  var ships = response.GetTopField<StarshipType[]>("starships");
+  StarshipType sh = ships[0];
 ``` 
 The returned strongly-typed objects will be partially populated, based on selection sets in your query. 
 
