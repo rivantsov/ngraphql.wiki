@@ -240,12 +240,12 @@ You can use queries with variables:
         type: __type(name: ""Starship"") {
           name  kind
         }} ";
-      resp = await TestEnv.Client.PostAsync(query);
+      resp = await client.PostAsync(query);
       resp.EnsureNoErrors();
       // Retrieve as strongly-typed object
       var type = resp.GetTopField<__Type>("type");
       Console.WriteLine($"Type {type.Name}", kind: {type.Kind}");
-```
+```      
 
 ## More on Resolvers
 
