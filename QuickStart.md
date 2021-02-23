@@ -78,10 +78,7 @@ Once you defined all types, interfaces,  unions etc, you combine them in a Graph
       this.QueryType = typeof(IStarWarsQuery);
       this.MutationType = typeof(IStarWarsMutation);
 
-      // Register resolver class
-      this.ResolverTypes.Add(typeof(StarWarsResolvers));
-
-      // more stuff here - entities-to-GraphQL mappings
+      // skipped: resolver registration, mappings
     } 
   }
 ``` 
@@ -117,7 +114,13 @@ Resolvers are methods that 'handle' the GraphQL field. A resolver is just an ins
   
 The advantage of using the third method, with attribute on resolver method itself, is that it allows to keep the GraphQL type definition free of any 'references' to resolver classes, that in turn are heavily dependent on your business application. This is an advantage if you want to place all GraphQL types in a light assembly that can be reused on the client (think Blazor) for strongly typed data retrieval through GraphQL client (implemented by *NGraphQL* as well).
 
-Let's turn to resolver methods, what they look like. Here is a resolver method for the *length* field of the *Starship* type:
+You register resolver class in a module constructor: 
+
+```csharp
+  this.ResolverTypes.Add(typeof(StarWarsResolvers));
+```
+
+Here is a resolver method for the *length* field of the *Starship* type:
  
 ```csharp
     public float? GetLength(IFieldContext fieldContext, Starship starship, LengthUnit unit) {
@@ -230,3 +233,48 @@ You can use queries with variables:
       var response = await client.PostAsync(query, vars);
       var shipName = response.data.starship.name; //should be X-Wing
 ``` 
+*NGraphQL* fully supports Introspection - both on server and client side. A good thing for the client is that Introspection classes like *\_\_Type* are available on the client, so you can run introspection queries and retrieve results as strongly-typed objects: 
+
+```csharp
+      query = @"query { 
+        type: __type(name: ""Starship"") {
+          name  kind
+        }} ";
+      resp = await TestEnv.Client.PostAsync(query);
+      resp.EnsureNoErrors();
+      // Retrieve as strongly-typed object
+      var type = resp.GetTopField<__Type>("type");
+      Console.WriteLine($"Type {type.Name}", kind: {type.Kind}");
+```
+## More on Resolvers
+
+### Input validaton and returning errors
+One of the big advantages of GraphQL is a well defined protocol of returning errors. *NGrapQL* provides a set of helper methods that make it easy to validate input data and save failures as errors that will be returned to the client in the response. 
+
+Let's look at the example of resolver method with validation at *AddReview* method from the *BookStore GraphQL Server* in [VITA ORM source repo](https://github.com/rivantsov/vita): 
+
+```csharp
+    public IBookReview AddReview(IFieldContext context, BookReviewInput review) {
+      var book = _session.GetEntity<IBook>(review.BookId); // lookup in Db
+      var user = _session.GetEntity<IUser>(review.UserId); 
+      context.AddErrorIf(book == null, "Invalid book Id, book not found.");
+      context.AddErrorIf(user == null, "Invalid user Id, user not found.");
+      context.AddErrorIf(string.IsNullOrWhiteSpace(review.Caption), 
+                             "Caption may not be empty");
+      context.AddErrorIf(string.IsNullOrWhiteSpace(review.Review), 
+                             "Review text may not be empty");
+      context.AddErrorIf(review.Caption != null && review.Caption.Length > 100, 
+                     "Caption is too long, must be less than 100 chars.");
+      context.AddErrorIf(review.Rating < 1 || review.Rating > 5,
+             $"Invalid rating value ({review.Rating}), must be between 1 and 5");
+      context.AbortIfErrors();
+      // actually create the review record, save and return it
+    }
+```
+
+The code is self-explanatory. If the input object *review* is not valid, the execution will be aborted and all discovered errors will be returned to the client in *errors* collection of the response. 
+
+
+### N+1 problem and batching 
+(to be completed)
+
