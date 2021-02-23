@@ -246,6 +246,7 @@ You can use queries with variables:
       var type = resp.GetTopField<__Type>("type");
       Console.WriteLine($"Type {type.Name}", kind: {type.Kind}");
 ```
+
 ## More on Resolvers
 
 ### Input validaton and returning errors
