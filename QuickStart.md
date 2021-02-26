@@ -319,9 +319,9 @@ public IList<Starship> GetStarshipsBatched(IFieldContext fieldContext, Human hum
 
 This resolver is actually called only once, only for the first human in the list. In the resolver, rather than returning a single *Starship* list for a human, we try to get the lists for all humans that are in the parent list and post back to the engine the dictionary with list for each human. As a result, the engine will not call the resolver anymore, it will pickup values from the dictionary that the first call provided. We do not even need to return the real value - the engine will also get it from the dictionary. 
 
-Notice the *valueForMissingKeys* parameter - it allows you to specify an 'empty' value for keys (humans) not present in the dictionary. It is convenient when you use Select+GroupBy SQL, and humans that have no starships are not present in the output at all. For them, the engine will detect these and use the empty list as the output. 
+Notice the *valueForMissingKeys* parameter - it allows you to specify an 'empty' value for keys (humans) not present in the dictionary. It is convenient when you use Select+GroupBy SQL, and humans that have no starships are not present in the output at all. The engine will detect these and use the provided empty list as the output for the field for these humans. 
 
-The main point here is that in resolver the code can get the entire list of parents and make one batch call for all of them. 
+The main point here is that the resolver code can get the entire list of parents for which it WILL be called, and make one batch call to backend to preload field values for all of them. 
  
  
 
