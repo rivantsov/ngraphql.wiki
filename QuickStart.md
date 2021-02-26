@@ -277,5 +277,51 @@ The code is self-explanatory. If the input object *review* is not valid, the exe
 
 
 ### N+1 problem and batching 
-(to be completed)
+
+The so-called (N+1) problem in GraphQL implementations is about efficient data retrieval from back-end storage, to fill the response trees of complex multi-level queries. Let's look at an example with humans and starships from StarWars sample. Each human has an associated collection of starships that he/she piloted. 
+
+The following query searches for humans with name starting with 'a', and it expects list of ships for each associated human.    
+```graphql
+query { 
+  searchHumans (text: "a") {
+    id name
+    starships {
+      id name
+    }    
+  } 
+}
+```
+
+As the first step, the server will retrieve the list of matching human objects using some respository search method, which is no interest for us now. As the next step the engine would through the list of humans and retrieve name and starhips objects. The *Human.starship* field might have a resolver like this: 
+
+```csharp
+public IList<Starship> GetStarships(IFieldContext fieldContext, Human human) {
+  return human.Starships; 
+}
+```
+
+Note that *Starship* and *Human* are business entities from your business logic layer, not our GraphQL types (like *StarshipType* and *HumanType*). Remember, resolvers in *NGraphQL* always work with business entities, they return business entities that the engine maps to the output by picking requested fields. 
+
+The resolver is quite simple; probably the *Human* entity has lazy-loaded *Starships* propery, so the list is loaded from data store when we try to return it as function result. For our query, the engine needs to call this resolver for every human in list from step 1. This results in N queries for starships plus 1 first query for humans, hence the (N+1) problem name. 
+
+There is more than one way to solve the problem of queries like that. *NGraphQL* offers a really simple and efficient solution - batching, done directly in the resolver.  Here is the same resolver version with batching: 
+
+```csharp
+public IList<Starship> GetStarshipsBatched(IFieldContext fieldContext, Human human) {
+  IList<Human> allHumans = fieldContext.GetAllParentEntities<Human>();
+  repo.LoadStarshipsFor(allHumans); // your custom load method for a list of humans
+  var shipsByHuman = allHumans.ToDictionary(h => h, h => h.Starships); 
+  fieldContext.SetBatchedResults<Human, IList<Starship>>(
+        shipsByHuman, valueForMissingKeys: new List<Starship>());
+  return null; 
+}
+```
+
+This resolver is actually called only once, only for the first human in the list. In the resolver, rather than returning a single *Starship* list for a human, we try to get the lists for all humans that are in the parent list and post back to the engine the dictionary with list for each human. As a result, the engine will not call the resolver anymore, it will pickup values from the dictionary that the first call provided. We do not even need to return the real value - the engine will also get it from the dictionary. 
+
+Notice the *valueForMissingKeys* parameter - it allows you to specify an 'empty' value for keys (humans) not present in the dictionary. It is convenient when you use Select+GroupBy SQL, and humans that have no starships are not present in the output at all. For them, the engine will detect these and use the empty list as the output. 
+
+The main point here is that in resolver the code can get the entire list of parents and make one batch call for all of them. 
+ 
+ 
 
