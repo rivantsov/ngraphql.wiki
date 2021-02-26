@@ -302,9 +302,9 @@ public IList<Starship> GetStarships(IFieldContext fieldContext, Human human) {
 
 Note that *Starship* and *Human* are business entities from your business logic layer, not our GraphQL types (like *StarshipType* and *HumanType*). Remember, resolvers in *NGraphQL* always work with business entities, they return business entities that the engine maps to the output by picking requested fields. 
 
-The resolver is quite simple; probably the *Human* entity has lazy-loaded *Starships* propery, so the list is loaded from data store when we try to return it as function result. For our query, the engine needs to call this resolver for every human in list from step 1. This results in N queries for starships plus 1 first query for humans, hence the (N+1) problem name. 
+The resolver is quite simple; probably the *Human* entity has lazy-loaded *Starships* propery, so the list is loaded from data store when we try to return it as a function result. For our query, the engine needs to call this resolver for every human in the list from step 1. This results in N queries for starships plus 1 first query for humans, hence the (N+1) name. 
 
-There is more than one way to solve the problem of queries like that. *NGraphQL* offers a really simple and efficient solution - batching, done directly in the resolver.  Here is the same resolver version with batching: 
+There is more than one way to solve the problem of queries like that. *NGraphQL* offers a really simple and efficient solution - batching, done directly in the resolver. Here is the same resolver with batching: 
 
 ```csharp
 public IList<Starship> GetStarshipsBatched(IFieldContext fieldContext, Human human) {
