@@ -321,7 +321,16 @@ This resolver is actually called only once, only for the first human in the list
 
 Notice the *valueForMissingKeys* parameter - it allows you to specify an 'empty' value for keys (humans) not present in the dictionary. It is convenient when you use Select+GroupBy SQL, and humans that have no starships are not present in the output at all. The engine will detect these and use the provided empty list as the output for the field for these humans. 
 
-The main point here is that the resolver code can get the entire list of parents for which it WILL be called, and make one batch call to backend to preload field values for all of them. 
+To sum it up: the resolver code can get the entire list of parents for which it WILL be called, and make one batch call to backend to preload field values for all of them. 
  
+### Batching and ORM 
+There is an interesting twist with the batching approach just described. If you are using an ORM to access the backend database, then a smart enough ORM can do this batch loading automatcially in many cases. The example is [VITA ORM](https://github.com/rivantsov/vita). The source repo there contains a sample GraphQL server for a BookStore fictional app that shows how it is done. This feature is code named SmartLoad, and is opt-in currently - you have to enable it explicitly with a special flag when opening the Entity session. 
+
+The trick is that a full-featured ORM like *VITA* (we are not talking about light-weight ORM like Dapper), it has a facility called entity tracking - all entities loaded through a session (connection) are tracked internally - the engine keeps weak references to all loaded entities. The purpose of tracking is to know the list of modified entities when the *SaveChanges* call is fired. 
+
+So let's say we want to return a list of books with their authors - each Book has a child list of Authors. The GraphQL engine (or resolver code) first fires the query to retrieve the books. Next, the engine starts going through the list, picking up each *Book's* properties and reading the *Authors* list. Right on the first book, when *book.Authors* property is touched, the lazy-load process is invoked as usual. But the *SmartLoad* facility intercepts, and does some extra 'reasoning' - looks like we are retrieving this book's Authors list; since we just retrieved a bunch of books, it is likely to happen again for all others, so let's just go and retrieve authors for ALL of them (we have the list, we keep tracking entities inside the session). So it goes and fires SQL that loads author lists for all loaded books, and fills the *book.Authors* properties for each of them. As a result, when the engine iterates through the book list, no other queries will be fired. We will end up with just 2 queries - one for books and one for authors. The resolver code does not have to do anything special - all hapens automagically. 
+
+For now, this magic works only for related lists that are explicitly declared on parent entity like *Book.Authors*. There are other cases like *book-> Orders* - in this case the list is generally huge and it's not feasible to materialize it as a direct property. So in this case the resolver has to implement the batching explicitly, as described in the previous secion. I believe it is actually possible to support cases like this inside the ORM, with some extra smart code - I am working on it. 
+  
  
 
