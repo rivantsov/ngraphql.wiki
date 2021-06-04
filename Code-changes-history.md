@@ -4,6 +4,8 @@
 Internal refactoring and bug fixes:
 - mapping entities to multiple GraphQL types;
 - new infrastructure for supporting standard and custom directives
+- improved integration with VITA ORM, added RequestContext.VitaOperationContext field; set by VitaWebMiddleWare if configured in ASP.NET Core server. Improves integration with VITA authentication
+- Added option to suppress parallel execution - strongly recommended option for database-connected applications
 - multiple bug fixes 
 
 ## Feb 21, 2021. Versions 1.1.2
