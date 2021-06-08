@@ -1,5 +1,8 @@
 # Code Changes History
 
+## June 7, 2021. Versions 1.2.1
+Minor bug fix - allow very large number literals for decimal values
+
 ## June 3, 2021. Versions 1.2.0
 Internal refactoring and bug fixes:
 - mapping entities to multiple GraphQL types;
