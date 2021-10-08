@@ -1,5 +1,8 @@
 # Code Changes History
 
+## Oct 1, 2021. Versions 1.3.0
+Map Scalar type (Dictionary<string, object>)
+
 ## June 7, 2021. Versions 1.2.1
 Minor bug fix - allow very large number literals for decimal values
 
