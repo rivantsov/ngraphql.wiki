@@ -1,2 +1,2 @@
-# NGraphQL Custom Directives
+# NGraphQL Custom Scalars
 _To be completed._
