@@ -1,5 +1,13 @@
 # Code Changes History
 
+## April 24, 2022. Version 1.4.0
+A number of features to reach formal compliance with GraphQL Specification, 2021 version. 
+- Allow interfaces implement other interfaces
+- Implementation of an interface (Object type or another interface) can have covariant field types - not necessarily exactly matching, but 'sub-classed'. One innovation: c# does not allow covariant implementation of interfaces, so you cannot use c# inheritance to express this GraphQL relationship. Now you can use _ImplementsAttribute_ on implementor type to point to another interface that is implemented in 'covariant' manner. 
+- _SpecifiedBy(url)_ attribute and introspection field for custom scalars. 
+- Repeatable directives and _repeatable_ keyword in SDL files
+- Allowing directives on variable definitions
+
 ## Oct 1, 2021. Versions 1.3.0
 Map Scalar type (Dictionary<string, object>)
 
