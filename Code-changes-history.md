@@ -1,5 +1,11 @@
 # Code Changes History
 
+## Oct 9, 2022. Version 1.4.2
+A minor release with small fixes, dependencies upgrades
+- Upgraded all 'apps' to Net6 (from Core 3.1 which is oudated). All nuget packages/libs remain at .Net Standard 2.0, for most compatibility.
+- Upgraded Newtonsoft.Json lib to 13.0.1 (required for discovered vulnerability in previous versions)
+- Small refactorings, few serialization/deserialization fixes.  
+
 ## April 24, 2022. Version 1.4.0
 A number of features to reach formal compliance with GraphQL Specification, 2021 version. 
 - Allow interfaces implement other interfaces
