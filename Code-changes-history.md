@@ -1,5 +1,12 @@
 # Code Changes History
 
+## Oct 31, 2022. Version 1.5.0
+Implementation of long-asked feature in GraphQL - allow Input types to be used as (output) Object types. So you can use Input type as field type in Object types, including methods return types. But still, Object types may not be used in Input types. Essentially Input types are now treated as restricted Object types, Input types are subset of Object types. 
+
+There are often situations when you have a simple data object, and you want to use it in both directions - as server input and output of fields and methods. But you can't - there's this strange restriction in the current GraphQL spec. You end up defining two identical types, one for input, one for output.  NGraphQL now drops this restriction. It DOES NOT break any compatibility, it is non-breaking extension. If you don't like it - just don't use it.
+
+There are also a few minor fixes in this release, a bit of refactoring in unit tests.
+
 ## Oct 9, 2022. Version 1.4.2
 A minor release with small fixes, dependencies upgrades
 - Upgraded all 'apps' to Net6 (from Core 3.1 which is oudated). All nuget packages/libs remain at .Net Standard 2.0, for most compatibility.
